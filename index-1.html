@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PriceWise AI — Nigerian Market Price Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --green-900: #0a3d2e; --green-800: #0e5c42; --green-600: #1a8a5e;
+      --green-400: #2ebf82; --green-200: #a8f0d1; --green-100: #e0faf0;
+      --amber-400: #fbbf24; --amber-100: #fef3c7;
+      --red-500: #ef4444; --red-100: #fee2e2;
+      --neutral-900: #111827; --neutral-700: #374151; --neutral-500: #6b7280;
+      --neutral-200: #e5e7eb; --neutral-100: #f9fafb; --white: #ffffff;
+      --font-display: 'Syne', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+      --radius-md: 12px; --radius-full: 9999px;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.10);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+    body { font-family: var(--font-body); background: var(--neutral-100); color: var(--neutral-900); min-height: 100vh; }
+
+    /* Header */
+    .header { background: var(--green-900); color: var(--white); padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; box-shadow: var(--shadow-md); position: sticky; top: 0; z-index: 100; }
+    .header__brand { display: flex; align-items: center; gap: 12px; }
+    .header__icon { font-size: 1.6rem; }
+    .header__name { font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; letter-spacing: -0.02em; }
+    .header__name span { color: var(--green-400); }
+    .header__badge { font-size: 0.7rem; font-weight: 500; background: rgba(46,191,130,0.18); color: var(--green-200); border: 1px solid rgba(46,191,130,0.3); padding: 3px 10px; border-radius: var(--radius-full); letter-spacing: 0.04em; text-transform: uppercase; }
+
+    /* Main */
+    .main { max-width: 900px; margin: 0 auto; padding: 32px 16px 64px; }
+
+    /* Hero */
+    .hero { margin-bottom: 28px; animation: fadeUp 0.5s ease both; }
+    .hero h1 { font-family: var(--font-display); font-weight: 800; font-size: 1.7rem; letter-spacing: -0.03em; color: var(--green-900); margin-bottom: 8px; }
+    .hero p { color: var(--neutral-500); font-size: 0.92rem; line-height: 1.6; }
+
+    /* Section label */
+    .section-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--neutral-500); margin-bottom: 10px; }
+
+    /* Pills */
+    .item-selector { margin-bottom: 24px; animation: fadeUp 0.5s 0.1s ease both; }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill { font-family: var(--font-body); font-size: 0.875rem; font-weight: 500; padding: 8px 18px; border-radius: var(--radius-full); border: 1.5px solid var(--neutral-200); background: var(--white); color: var(--neutral-700); cursor: pointer; transition: all 0.18s ease; }
+    .pill:hover { border-color: var(--green-600); color: var(--green-800); background: var(--green-100); }
+    .pill.active { background: var(--green-900); border-color: var(--green-900); color: var(--white); }
+
+    /* Advice card */
+    .advice-card { border-radius: var(--radius-md); padding: 20px 24px; margin-bottom: 20px; display: flex; align-items: flex-start; gap: 16px; border: 2px solid transparent; animation: fadeUp 0.35s ease both; }
+    .advice-card.buy { background: var(--green-100); border-color: var(--green-400); }
+    .advice-card.wait { background: var(--amber-100); border-color: var(--amber-400); }
+    .advice-card.neutral { background: var(--neutral-100); border-color: var(--neutral-200); }
+    .advice-icon { font-size: 2.2rem; flex-shrink: 0; line-height: 1; }
+    .advice-body { flex: 1; }
+    .advice-label { font-family: var(--font-display); font-weight: 800; font-size: 1.2rem; letter-spacing: -0.01em; margin-bottom: 4px; }
+    .buy .advice-label { color: var(--green-800); }
+    .wait .advice-label { color: #92400e; }
+    .neutral .advice-label { color: var(--neutral-700); }
+    .advice-reason { font-size: 0.9rem; color: var(--neutral-700); line-height: 1.5; margin-bottom: 10px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .chip { font-size: 0.75rem; font-weight: 500; padding: 2px 10px; border-radius: var(--radius-full); background: rgba(0,0,0,0.06); color: var(--neutral-700); }
+    .chip.up { background: rgba(239,68,68,0.12); color: var(--red-500); }
+    .chip.down { background: rgba(26,138,94,0.12); color: var(--green-600); }
+
+    /* Stats */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 20px; animation: fadeUp 0.4s 0.15s ease both; }
+    .stat-box { background: var(--white); border: 1px solid var(--neutral-200); border-radius: var(--radius-md); padding: 14px 16px; text-align: center; }
+    .stat-label { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--neutral-500); margin-bottom: 4px; }
+    .stat-value { font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; color: var(--green-800); }
+    .stat-value.up { color: var(--red-500); }
+    .stat-value.down { color: var(--green-600); }
+
+    /* Chart */
+    .chart-card { background: var(--white); border: 1px solid var(--neutral-200); border-radius: var(--radius-md); padding: 24px; box-shadow: var(--shadow-sm); animation: fadeUp 0.4s 0.2s ease both; }
+    .chart-card h3 { font-family: var(--font-display); font-size: 1rem; font-weight: 700; color: var(--neutral-700); margin-bottom: 16px; }
+    .chart-note { font-size: 0.72rem; color: var(--neutral-500); margin-top: 10px; text-align: right; }
+
+    /* Error */
+    .error-banner { background: var(--red-100); color: var(--red-500); border-radius: var(--radius-md); padding: 14px 18px; font-size: 0.88rem; margin-bottom: 20px; }
+
+    .hidden { display: none !important; }
+
+    /* Footer */
+    .footer { background: var(--green-900); color: var(--green-200); text-align: center; padding: 20px; font-size: 0.8rem; margin-top: 40px; }
+    .footer a { color: var(--green-400); text-decoration: none; }
+
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media (max-width: 600px) {
+      .header { padding: 14px 16px; }
+      .header__badge { display: none; }
+      .main { padding: 20px 12px 48px; }
+      .hero h1 { font-size: 1.35rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header__brand">
+    <span class="header__icon">📊</span>
+    <span class="header__name">Price<span>Wise</span> AI</span>
+  </div>
+  <span class="header__badge">3MTT · Financial Inclusion</span>
+</header>
+
+<main class="main">
+  <div class="hero">
+    <h1>Nigerian Market Price Tracker</h1>
+    <p>Track essential food prices, see trends, and get AI-powered Buy/Wait advice — built for students and urban households across Nigeria.</p>
+  </div>
+
+  <div id="errorBanner" class="error-banner hidden"></div>
+
+  <div class="item-selector">
+    <p class="section-label">Select a market item</p>
+    <div class="pills" id="pillsContainer"></div>
+  </div>
+
+  <div id="adviceCard" class="advice-card neutral hidden">
+    <div class="advice-icon" id="adviceIcon">⚖️</div>
+    <div class="advice-body">
+      <div class="advice-label" id="adviceLabel">—</div>
+      <p class="advice-reason" id="adviceReason">—</p>
+      <div class="chips" id="adviceChips"></div>
+    </div>
+  </div>
+
+  <div class="stats hidden" id="statsRow">
+    <div class="stat-box"><div class="stat-label">Current Price</div><div class="stat-value" id="statCurrent">—</div></div>
+    <div class="stat-box"><div class="stat-label">Lowest</div><div class="stat-value down" id="statMin">—</div></div>
+    <div class="stat-box"><div class="stat-label">Highest</div><div class="stat-value up" id="statMax">—</div></div>
+    <div class="stat-box"><div class="stat-label">Period Change</div><div class="stat-value" id="statChange">—</div></div>
+    <div class="stat-box"><div class="stat-label">ML Forecast</div><div class="stat-value" id="statForecast">—</div></div>
+  </div>
+
+  <div class="chart-card hidden" id="chartCard">
+    <h3 id="chartTitle">Price History <span style="font-size:0.78rem;font-weight:400;color:var(--neutral-500)">(₦ Naira)</span></h3>
+    <canvas id="priceChart" height="120"></canvas>
+    <p class="chart-note">🟡 Amber point = ML forecast &nbsp;|&nbsp; Source: Lagos Mile 12 market data</p>
+  </div>
+</main>
+
+<footer class="footer">
+  <p>PriceWise AI © <span id="yr"></span> · Built for the <a href="https://3mtt.nitda.gov.ng/" target="_blank">3MTT Programme</a> · Financial Inclusion Pillar</p>
+  <p style="margin-top:4px;opacity:0.6">Data is illustrative — replace with real market data for production use.</p>
+</footer>
+
+<script>
+const BASE_URL = 'http://localhost:5000';
+document.getElementById('yr').textContent = new Date().getFullYear();
+
+let selectedItem = null;
+let chartInstance = null;
+
+const fmt = n => '₦' + Number(n).toLocaleString('en-NG');
+const shortDate = d => new Date(d).toLocaleDateString('en-NG', { month: 'short', day: 'numeric' });
+const $ = id => document.getElementById(id);
+
+function showError(msg) { const el = $('errorBanner'); el.textContent = '⚠️ ' + msg; el.classList.remove('hidden'); }
+function hideError() { $('errorBanner').classList.add('hidden'); }
+
+async function loadItems() {
+  try {
+    const res = await fetch(`${BASE_URL}/api/items`);
+    const data = await res.json();
+    renderPills(data.items);
+    if (data.items.length > 0) selectItem(data.items[0]);
+  } catch (e) {
+    showError('Backend not running — showing demo data. Start Flask with: python app.py (inside the backend/ folder)');
+    loadDemoData();
+  }
+}
+
+function renderPills(items) {
+  const container = $('pillsContainer');
+  container.innerHTML = '';
+  items.forEach(item => {
+    const btn = document.createElement('button');
+    btn.className = 'pill';
+    btn.textContent = item;
+    btn.onclick = () => selectItem(item);
+    container.appendChild(btn);
+  });
+}
+
+async function selectItem(item) {
+  selectedItem = item;
+  document.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.textContent === item));
+  try {
+    hideError();
+    const res = await fetch(`${BASE_URL}/api/predict/${encodeURIComponent(item)}`);
+    const data = await res.json();
+    renderAdvice(data);
+    renderStats(data);
+    renderChart(data);
+  } catch (e) {
+    showError('Could not load prediction. Is Flask running?');
+  }
+}
+
+function renderAdvice(data) {
+  const { advice, current_price, predicted_price, prediction_date } = data;
+  const { advice: type, reason, confidence, change_pct } = advice;
+  const configs = {
+    'BUY NOW': { icon: '🛒', cls: 'buy', label: 'Buy Now' },
+    'WAIT':    { icon: '⏳', cls: 'wait', label: 'Wait a Few Days' },
+    'NEUTRAL': { icon: '⚖️', cls: 'neutral', label: 'No Rush Either Way' },
+  };
+  const cfg = configs[type] || configs['NEUTRAL'];
+  const card = $('adviceCard');
+  card.className = `advice-card ${cfg.cls}`;
+  $('adviceIcon').textContent = cfg.icon;
+  $('adviceLabel').textContent = cfg.label;
+  $('adviceReason').textContent = reason;
+  const changeCls = change_pct > 0 ? 'up' : change_pct < 0 ? 'down' : '';
+  const changeLabel = change_pct > 0 ? `+${change_pct}%` : `${change_pct}%`;
+  $('adviceChips').innerHTML = `
+    <span class="chip">Current: ${fmt(current_price)}</span>
+    <span class="chip">Predicted (${prediction_date}): ${fmt(predicted_price)}</span>
+    <span class="chip ${changeCls}">${changeLabel} expected</span>
+    <span class="chip">Confidence: ${confidence}</span>
+  `;
+  card.classList.remove('hidden');
+}
+
+function renderStats(data) {
+  const { history, predicted_price } = data;
+  const prices = history.map(r => r.price);
+  const current = prices[prices.length - 1];
+  const changePct = (((current - prices[0]) / prices[0]) * 100).toFixed(1);
+  $('statCurrent').textContent = fmt(current);
+  $('statMin').textContent = fmt(Math.min(...prices));
+  $('statMax').textContent = fmt(Math.max(...prices));
+  $('statChange').textContent = (changePct > 0 ? '+' : '') + changePct + '%';
+  $('statChange').className = 'stat-value ' + (changePct > 0 ? 'up' : changePct < 0 ? 'down' : '');
+  $('statForecast').textContent = fmt(predicted_price);
+  $('statsRow').classList.remove('hidden');
+}
+
+function renderChart(data) {
+  const { history, predicted_price, item } = data;
+  const labels = [...history.map(r => shortDate(r.date)), 'Forecast'];
+  const prices = [...history.map(r => r.price), predicted_price];
+  const pointColors = prices.map((_, i) => i === prices.length - 1 ? '#fbbf24' : '#1a8a5e');
+  const pointRadius = prices.map((_, i) => i === prices.length - 1 ? 7 : 4);
+  $('chartTitle').innerHTML = `${item} — Price History <span style="font-size:0.78rem;font-weight:400;color:var(--neutral-500)">(₦ Naira)</span>`;
+  $('chartCard').classList.remove('hidden');
+  if (chartInstance) chartInstance.destroy();
+  chartInstance = new Chart($('priceChart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        data: prices,
+        borderColor: '#1a8a5e', borderWidth: 2.5,
+        pointBackgroundColor: pointColors, pointRadius,
+        pointHoverRadius: 7, tension: 0.35,
+        fill: true, backgroundColor: 'rgba(26,138,94,0.07)',
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: { label: ctx => '₦' + Number(ctx.parsed.y).toLocaleString('en-NG') },
+          backgroundColor: '#0a3d2e', titleColor: 'rgba(255,255,255,0.7)',
+          bodyColor: '#fff', bodyFont: { size: 14, weight: 'bold' },
+          padding: 10, cornerRadius: 8,
+        }
+      },
+      scales: {
+        x: { grid: { color: '#e5e7eb' }, ticks: { color: '#6b7280', font: { size: 11 }, maxRotation: 45 } },
+        y: { grid: { color: '#e5e7eb' }, ticks: { color: '#6b7280', font: { size: 11 }, callback: v => '₦' + (v/1000).toFixed(0) + 'k' } }
+      }
+    }
+  });
+}
+
+function loadDemoData() {
+  const demoItems = ['Rice (50kg)', 'Tomatoes (basket)', 'Cooking Oil (4L)', 'Garri (25kg)', 'Onions (bag)'];
+  renderPills(demoItems);
+  const demoData = {
+    item: 'Rice (50kg)', current_price: 52000, predicted_price: 53500, prediction_date: '2024-04-29',
+    advice: { advice: 'BUY NOW', reason: 'Our model predicts prices will rise by about 2.9% next week. Buying now could save you money.', confidence: 'Medium', change_pct: 2.9 },
+    history: [
+      {date:'2024-01-01',price:42000},{date:'2024-01-08',price:43500},{date:'2024-01-15',price:44000},
+      {date:'2024-02-01',price:44500},{date:'2024-02-08',price:46000},{date:'2024-02-15',price:47500},
+      {date:'2024-03-01',price:48000},{date:'2024-03-08',price:49500},{date:'2024-03-15',price:50000},
+      {date:'2024-04-01',price:51000},{date:'2024-04-08',price:52500},{date:'2024-04-22',price:52000},
+    ]
+  };
+  document.querySelectorAll('.pill')[0].classList.add('active');
+  renderAdvice(demoData); renderStats(demoData); renderChart(demoData);
+}
+
+loadItems();
+</script>
+</body>
+</html>
